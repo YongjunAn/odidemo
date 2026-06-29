@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:orientation="vertical"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context="com.raoncorp.odi.demo.activity.MainActivity">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="10dp"
+        android:text="@string/etc_title"
+        android:textSize="15pt"
+        android:textColor="#3F51B5"
+        android:textStyle="bold"
+        />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:orientation="vertical"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+
+            <Button
+                android:id="@+id/button_vc_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/etc_vc_list"
+                android:textColor="@color/black"
+                android:textAlignment="textStart"
+                android:padding="15dp"
+                android:textSize="8pt"
+                android:backgroundTint="#FFFFFF"
+                />
+
+            <Button
+                android:id="@+id/button_pin"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/etc_pin"
+                android:textColor="@color/black"
+                android:textAlignment="textStart"
+                android:padding="15dp"
+                android:textSize="8pt"
+                android:backgroundTint="#FFFFFF"
+                />
+
+            <Button
+                android:id="@+id/button_da"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/etc_da"
+                android:textColor="@color/black"
+                android:textAlignment="textStart"
+                android:padding="15dp"
+                android:textSize="8pt"
+                android:backgroundTint="#FFFFFF"
+                />
+
+
+
+        </LinearLayout>
+
+
+    </ScrollView>
+
+
+
+
+
+</LinearLayout>

@@ -1,0 +1,229 @@
+Index: app/src/main/java/com/raoncorp/odi/demo/message/MessageProcessor.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>package com.raoncorp.odi.demo.message;\n\nimport com.google.gson.Gson;\nimport com.raoncorp.odi.demo.config.Common;\nimport com.raoncorp.odi.demo.models.info.CommandInfo;\nimport com.raoncorp.odi.demo.models.info.EncryptionInfo;\nimport com.raoncorp.odi.demo.models.response.AbstractProof;\nimport com.raoncorp.odi.demo.models.response.EncryptedMessageRes;\nimport com.raoncorp.odi.demo.models.response.ProposeDhRes;\nimport com.raonsecure.odi.sdk.message.OdiMessage;\nimport com.raonsecure.odi.sdk.message.builder.RequestDhEciesRequestBuilder;\nimport com.raonsecure.odi.sdk.message.constant.OdiDhEciesType;\nimport com.raonsecure.odi.sdk.message.constant.OdiMessageType;\nimport com.raonsecure.odi.sdk.message.model.attach.OdiDhTestVector;\nimport com.raonsecure.odi.sdk.message.model.attach.OdiMessageCandidateEcies;\nimport com.raonsecure.odi.sdk.message.model.base.OdiBaseRequest;\nimport com.raonsecure.odi.sdk.message.model.request.GetDidDocRequest;\nimport com.raonsecure.odi.sdk.message.model.request.ProposeDhEciesRequest;\nimport com.raonsecure.odi.sdk.message.model.request.RequestDhEciesRequest;\nimport com.raonsecure.odi.wallet.crypto.CryptoSuites;\nimport com.raonsecure.odi.wallet.crypto.data.KeyPairInfo;\nimport com.raonsecure.odi.wallet.didManager.didData.DIDDocument;\nimport com.raonsecure.odi.wallet.didManager.didData.VerificationMethod;\nimport com.raonsecure.odi.wallet.exception.ODIException;\nimport com.raonsecure.odi.wallet.keyManager.KeyManager;\nimport com.raonsecure.odi.wallet.keyManager.keyData.AlgorithmType;\nimport com.raonsecure.odi.wallet.multibase.MultibaseEnum;\n\nimport org.bouncycastle.util.encoders.Hex;\n\nimport java.text.SimpleDateFormat;\nimport java.util.ArrayList;\nimport java.util.Calendar;\nimport java.util.List;\nimport java.util.TimeZone;\n\npublic class MessageProcessor {\n\n    public MessageProcessor() {\n\n    }\n\n\n    public String proposeDh() {\n        List<OdiDhEciesType.AES_TYPE> aesList = new ArrayList<>();\n        aesList.add(OdiDhEciesType.AES_TYPE.AES_256);\n        aesList.add(OdiDhEciesType.AES_TYPE.AES_128);\n\n        List<OdiDhEciesType.CURVE_TYPE> algList = new ArrayList<>();\n        algList.add(OdiDhEciesType.CURVE_TYPE.SECP_256_R1);\n        algList.add(OdiDhEciesType.CURVE_TYPE.SECP_256_K1);\n\n        // OdiMessageCandidateEcies 객체 생성\n        OdiMessageCandidateEcies candidate = OdiMessageCandidateEcies.builder()\n                .aesTypeList(aesList)\n                .algTypeList(algList)\n                .build();\n\n        // ProposeDhEciesRequest 객체 생성\n        ProposeDhEciesRequest data = ProposeDhEciesRequest.builder()\n                .candidate(candidate)\n                .build();\n\n        // OdiMessage를 사용하여 요청 메시지 생성\n        OdiBaseRequest<ProposeDhEciesRequest> request = OdiMessage.builder().getProposeDhEciesRequestBuilder()\n                .id(getMsgId())\n                .type(OdiMessageType.PROPOSE_DH_ECIES)\n                .cmdId(CommandInfo.command.getCmdId())\n                .data(data)\n                .build();\n\n        return request.toJson();\n    }\n\n    public String getDidDoc(String da){\n        GetDidDocRequest data = GetDidDocRequest.builder()\n                .da(da)\n                .build();\n\n        OdiBaseRequest<GetDidDocRequest> request = OdiMessage.builder().getRequestDidDocRequestBuilder()\n                .id(MessageProcessor.getMsgId())\n                .type(OdiMessageType.GET_DIDDOC)\n                .data(data)\n                .build();\n\n        return request.toJson();\n    }\n\n\n    public String requestDh(ProposeDhRes proposeDhRes) throws ODIException {\n        KeyPairInfo keyPairInfo = CryptoSuites.generateKeyPair(AlgorithmType.OPTION.SECP256R1);\n\n        byte[] symmetricKey = generateSymmetricKey(proposeDhRes, keyPairInfo);\n\n        // aes encrypt\n        byte[] aesEnc = CryptoSuites.aesEncrypt(Common.DH_PLAIN_TEXT.getBytes(), symmetricKey, CryptoSuites.KeySizeType.SIZE256);\n\n        // protocol data : requeset-dh\n        String encodedPlain = MultibaseEnum.encode(Common.DH_PLAIN_TEXT.getBytes(), MultibaseEnum.BASE_16);\n        String encodedEnc = MultibaseEnum.encode(aesEnc, MultibaseEnum.BASE_16);\n\n\n        OdiDhTestVector vector = OdiDhTestVector.builder()\n                .plaintext(encodedPlain)\n                .ciphertext(encodedEnc)\n                .build();\n\n        RequestDhEciesRequest.RequestDhEciesRequestBuilder dataBuilder = RequestDhEciesRequest.builder();\n\n        if (proposeDhRes.getData().isUseDidKey()) {\n            dataBuilder.da(proposeDhRes.getData().getDa());\n            dataBuilder.kid(proposeDhRes.getData().getKid());\n        } else {\n            dataBuilder.pubKey(keyPairInfo.publicKey);\n        }\n\n        dataBuilder.testVector(vector);\n\n        RequestDhEciesRequest data = dataBuilder.build();\n\n        RequestDhEciesRequestBuilder requestBuilder = OdiMessage.builder().getRequestDhEciesRequestBuilder();\n        requestBuilder.id(getMsgId())\n                .type(OdiMessageType.REQUEST_DH_ECIES)\n                .txId(proposeDhRes.getTxId())\n                .cmdId(CommandInfo.command.getCmdId())\n                .data(data);\n\n        OdiBaseRequest<RequestDhEciesRequest> request = requestBuilder.build();\n\n        return request.toJson();\n    }\n\n\n    public static byte[] generateSymmetricKey(ProposeDhRes proposeDhRes, KeyPairInfo keyPairInfo) throws ODIException {\n        // ecdh\n        byte[] ecdh = CryptoSuites.getECDHSharedSecret(AlgorithmType.OPTION.SECP256R1, keyPairInfo.privateKey, proposeDhRes.getData().getPubKey());\n        EncryptionInfo.ecdh = ecdh;\n\n        // nonce\n        byte[] nonce = MultibaseEnum.decode(proposeDhRes.getData().getNonce());\n        EncryptionInfo.nonce = nonce;\n\n        // nonce + ecdh\n        byte[] symmetricKey = new byte[nonce.length + ecdh.length];\n        System.arraycopy(nonce, 0, symmetricKey, 0, nonce.length);\n        System.arraycopy(ecdh, 0, symmetricKey, nonce.length, ecdh.length);\n\n        return symmetricKey;\n    }\n\n    public static byte[] getSymmetricKey() {\n        // nonce + ecdh\n        byte[] symmetricKey = new byte[EncryptionInfo.nonce.length + EncryptionInfo.ecdh.length];\n        System.arraycopy(EncryptionInfo.nonce, 0, symmetricKey, 0, EncryptionInfo.nonce.length);\n        System.arraycopy(EncryptionInfo.ecdh, 0, symmetricKey, EncryptionInfo.nonce.length, EncryptionInfo.ecdh.length);\n\n        return symmetricKey;\n    }\n\n\n    public static String getEncrypted(String plainData) throws ODIException {\n        // plain text to hex byte array\n        String hexEncoded = Hex.toHexString(plainData.getBytes());\n\n        // encrypt\n        byte[] encData = CryptoSuites.aesEncrypt(hexEncoded.getBytes(), getSymmetricKey(), CryptoSuites.KeySizeType.SIZE256);\n        String encodedEncData = MultibaseEnum.encode(encData, MultibaseEnum.BASE_16);\n\n        return encodedEncData;\n    }\n\n\n    public static String getDecrypted(String cipherData) throws ODIException {\n        EncryptedMessageRes encData = new Gson().fromJson(cipherData, EncryptedMessageRes.class);\n\n        byte[] cipher = MultibaseEnum.decode(encData.getCiphertext());\n\n        byte[] plainData = CryptoSuites.aesDecrypt(cipher, getSymmetricKey(), CryptoSuites.KeySizeType.SIZE256);\n\n        byte[] decodedPlainData = Hex.decode(new String(plainData));\n\n        return new String(decodedPlainData);\n\n\n    }\n\n\n    public static String getMsgId() {\n        long currentTime = Calendar.getInstance(TimeZone.getTimeZone(\"UTC\")).getTimeInMillis();\n\n        SimpleDateFormat dataFormat1 = new SimpleDateFormat(\"yyyyMMdd\");\n        String yyyymmdd = dataFormat1.format(currentTime); // 20230324\n\n        SimpleDateFormat dataFormat2 = new SimpleDateFormat(\"hhmmss\");\n        String hhmmss = dataFormat2.format(currentTime); // 173824\n\n        SimpleDateFormat dataFormat3 = new SimpleDateFormat(\"SSSSSS\");\n        String microSecfrac = dataFormat3.format(currentTime); // 123456\n\n        String shortRandom = getRandomHexString(8);\n\n        StringBuilder builder = new StringBuilder();\n        builder.append(yyyymmdd);\n        builder.append(hhmmss);\n        builder.append(microSecfrac);\n        builder.append(shortRandom);\n\n        return builder.toString();\n    }\n\n    private static String getRandomHexString(int length) {\n        String HEX_CHARS = \"0123456789ABCDEF\";\n        StringBuilder builder = new StringBuilder();\n        for (int i = 0; i < length; i++) {\n            int index = (int) (Math.random() * HEX_CHARS.length());\n            builder.append(HEX_CHARS.charAt(index));\n        }\n        return builder.toString();\n    }\n\n    public void verifyAuth(DIDDocument didDoc, AbstractProof auth, KeyManager keyManager) throws Exception {\n        if(auth.getProof() == null){\n            throw new Exception(\"서버 응답 프로퍼티 누락 : DID Auth 포맷 누락\");\n        }\n\n        String sigEncoded = auth.getProof().getSignature();\n        String sigType = auth.getProof().getSigType();\n        String signer = auth.getSigner();\n        String kid = auth.getProof().getKid();\n\n        if (sigEncoded == null || sigType == null || signer == null || kid == null) {\n            throw new Exception(\"서버 응답 프로퍼티 누락 : DID Auth 포맷 누락\");\n        }\n\n        AlgorithmType.OPTION algoType = null;\n\n        if (sigType.equals(\"Secp256r1\")) {\n            algoType = AlgorithmType.OPTION.SECP256R1;\n        } else {\n            throw new Exception(\"DID Auth 검증 단계 - 지원하지 않는 서명 알고리즘\");\n        }\n\n//        if (didDoc.getAuthentication() == null) {\n//            throw new Exception(\"DID Auth 검증 단계 - DID 문서에 authentication 항목 누락\");\n//        }\n\n        List<VerificationMethod> verificationMethodList = didDoc.getVerificationMethod();\n        String publicKeyMultibase = null;\n        for(VerificationMethod verificationMethod : verificationMethodList){\n            if(verificationMethod.getId().equals(kid)) {\n                publicKeyMultibase = verificationMethod.getPublicKeyMultibase();\n            }\n        }\n        if(publicKeyMultibase == null){\n            throw new Exception(\"DID Auth 검증 단계 - DID 문서에 kid와 일치하는 공개키 없음\");\n        }\n\n        byte[] decodedPublicKey = MultibaseEnum.decode(publicKeyMultibase);\n\n        if (decodedPublicKey == null) {\n            throw new Exception(\"DID Auth 검증 단계 - DID 문서의 공개키 디코딩 실패\");\n        }\n\n\n        auth.getProof().setKid(null);\n        auth.getProof().setSigType(null);\n        auth.getProof().setSignature(null);\n\n        byte[] signature = MultibaseEnum.decode(sigEncoded);\n\n        if (signature == null) {\n            throw new Exception(\"DID Auth 검증 단계 - signature 디코딩 에러\");\n        }\n\n        byte[] source = auth.toJson().getBytes();\n\n        keyManager.verify(signature, source, decodedPublicKey, algoType);\n    }\n\n\n}
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/raoncorp/odi/demo/message/MessageProcessor.java b/app/src/main/java/com/raoncorp/odi/demo/message/MessageProcessor.java
+--- a/app/src/main/java/com/raoncorp/odi/demo/message/MessageProcessor.java	(revision bf3800d35dbd39f436f82a95868aa4d73b6005a2)
++++ b/app/src/main/java/com/raoncorp/odi/demo/message/MessageProcessor.java	(date 1754913360234)
+@@ -28,6 +28,7 @@
+ 
+ import org.bouncycastle.util.encoders.Hex;
+ 
++import java.security.SecureRandom;
+ import java.text.SimpleDateFormat;
+ import java.util.ArrayList;
+ import java.util.Calendar;
+@@ -209,10 +210,11 @@
+     }
+ 
+     private static String getRandomHexString(int length) {
++        SecureRandom secureRandom = new SecureRandom();
+         String HEX_CHARS = "0123456789ABCDEF";
+         StringBuilder builder = new StringBuilder();
+         for (int i = 0; i < length; i++) {
+-            int index = (int) (Math.random() * HEX_CHARS.length());
++            int index = secureRandom.nextInt(HEX_CHARS.length());
+             builder.append(HEX_CHARS.charAt(index));
+         }
+         return builder.toString();
+Index: app/src/main/java/com/raoncorp/odi/demo/http/HttpUtil.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>package com.raoncorp.odi.demo.http;\n\nimport com.raoncorp.odi.demo.config.Common;\nimport com.raoncorp.odi.demo.message.MessageProcessor;\nimport com.raonsecure.odi.wallet.utility.ODILogger;\n\nimport java.io.BufferedReader;\nimport java.io.IOException;\nimport java.io.InputStream;\nimport java.io.InputStreamReader;\nimport java.io.OutputStream;\nimport java.net.HttpURLConnection;\nimport java.net.URL;\nimport java.util.List;\nimport java.util.Map;\n\nimport javax.net.ssl.HostnameVerifier;\nimport javax.net.ssl.HttpsURLConnection;\nimport javax.net.ssl.SSLContext;\nimport javax.net.ssl.SSLSession;\nimport javax.net.ssl.SSLSocketFactory;\nimport javax.net.ssl.TrustManager;\nimport javax.net.ssl.X509TrustManager;\n\n/**\n * HTTP Client\n */\npublic class HttpUtil {\n\n    /**\n     * HTTP Connection READ_TIMEOUT\n     */\n    public static int READ_TIMEOUT = 60000;\n\n    /**\n     * HTTP Connection CONNECT_TIMEOUT\n     */\n    public static int CONNECT_TIMEOUT = 60000;\n\n    /**\n     * HTTPS Valid Check\n     */\n    public static boolean VALID_HTTPS = false;\n\n\n    // GET\n    public String getJson(String serverUrl) throws HttpUtilException {\n\n        ODILogger.print(\"serverUrl\", serverUrl);\n        String url = serverUrl;\n\n        InputStream is = null;\n        OutputStream writer = null;\n        HttpURLConnection connection = null;\n        String resultMsg = \"\";\n        int code = 0;\n\n        BufferedReader rd = null;\n        try {\n            URL urlO = new URL(url);\n            connection = getConnection(urlO);\n\n            connection.setRequestProperty(\"Content-Type\", Common.CONTENT_TYPE);\n            connection.setRequestProperty(\"ODI-App-Version\", \"1.0.1\");\n            connection.setRequestProperty(\"ODI-App-Os\", \"ANDROID\");\n            connection.setRequestProperty(\"ODI-App-Id\", MessageProcessor.getMsgId());\n            connection.setRequestProperty(\"Accept-Language\", \"ko\");\n            connection.setRequestProperty(\"Content-Length\", \"0\");\n            connection.setDoInput(true);\n            connection.setDoOutput(false);\n            connection.setUseCaches(false);\n            connection.setDefaultUseCaches(false);\n            connection.setRequestMethod(Common.METHOD_GET);\n            connection.setReadTimeout(READ_TIMEOUT);\n            connection.setConnectTimeout(CONNECT_TIMEOUT);\n            connection.connect();\n\n\n            code = connection.getResponseCode();\n            if (code < HttpURLConnection.HTTP_BAD_REQUEST) {\n                is = connection.getInputStream();\n            } else {\n                is = connection.getErrorStream();\n            }\n\n            String line = null;\n            StringBuffer resp = new StringBuffer();\n            rd = new BufferedReader(new InputStreamReader(is, Common.CHARSET));\n            while ((line = rd.readLine()) != null) {\n                resp.append(line);\n            }\n\n            resultMsg = resp.toString();\n\n        } catch (Exception ex) {\n            throw new HttpUtilException(ex.getMessage(), ex);\n\n        } finally {\n            if (rd != null) {\n                try {\n                    rd.close();\n                } catch (IOException e1) {\n                    rd = null;\n                }\n            }\n            if (writer != null)\n                try {\n                    writer.close();\n                } catch (Exception e) {\n                    writer = null;\n                }\n        }\n\n        if (code >= HttpURLConnection.HTTP_BAD_REQUEST) {\n            ODILogger.debug(\"HTTP ERROR CODE: \" + code);\n            ODILogger.debug(resultMsg);\n            throw new HttpUtilException(code, resultMsg);\n        }\n        ODILogger.print(\"HTTP RECV Data Length\", resultMsg.getBytes().length + \"\");\n        ODILogger.debug(resultMsg);\n        return resultMsg;\n    }\n\n\n    // POST\n    public HttpUtilRes send(String serverUrl, String json, String header) throws HttpUtilException {\n        InputStream is = null;\n        OutputStream writer = null;\n        HttpURLConnection connection = null;\n\n        String resultMsg = \"\";\n        int code = 0;\n        HttpUtilRes httpUtilRes;\n\n        BufferedReader rd = null;\n        try {\n            URL urlO = new URL(serverUrl);\n            connection = getConnection(urlO);\n            connection.setRequestProperty(\"Content-Type\", Common.CONTENT_TYPE);\n            connection.setRequestProperty(\"ODI-App-Version\", \"1.0.5\");\n            connection.setRequestProperty(\"ODI-App-Os\", \"ANDROID\");\n            connection.setRequestProperty(\"ODI-App-Id\", MessageProcessor.getMsgId());\n            connection.setRequestProperty(\"Accept-Language\", \"ko\");\n            connection.setRequestProperty(\"Content-Length\",\n                    String.valueOf(json.getBytes(Common.CHARSET).length));\n            connection.setRequestProperty(\"Connection\", Common.CONNECTION);\n            connection.setRequestProperty(\"ODI-Message-Mode\", header);\n            connection.setDoInput(true);\n            connection.setDoOutput(true);\n            connection.setUseCaches(false);\n            connection.setDefaultUseCaches(false);\n            connection.setRequestMethod(Common.METHOD_POST);\n            connection.setReadTimeout(READ_TIMEOUT);\n            connection.setConnectTimeout(CONNECT_TIMEOUT);\n\n            writer = connection.getOutputStream();\n            writer.write(json.getBytes(Common.CHARSET));\n            writer.flush();\n            writer.close();\n\n            code = connection.getResponseCode();\n\n\n\n            if (code < HttpURLConnection.HTTP_BAD_REQUEST) {\n                is = connection.getInputStream();\n            } else {\n                is = connection.getErrorStream();\n            }\n\n            String line = null;\n            StringBuffer resp = new StringBuffer();\n            rd = new BufferedReader(new InputStreamReader(is, Common.CHARSET));\n            while ((line = rd.readLine()) != null) {\n                resp.append(line);\n            }\n\n            resultMsg = resp.toString();\n\n            Map<String, List<String>> map = connection.getHeaderFields();\n            String responseHeader = null;\n            if(map.get(\"ODI-Message-Mode\")!= null && map.get(\"ODI-Message-Mode\").size() > 0) {\n                responseHeader = map.get(\"ODI-Message-Mode\").get(0).toString();\n            }\n\n            httpUtilRes = new HttpUtilRes(responseHeader, resultMsg);\n\n        } catch (Exception ex) {\n            throw new HttpUtilException(ex.getMessage(), ex);\n        } finally {\n            if (rd != null) {\n                try {\n                    rd.close();\n                } catch (IOException e1) {\n                    rd = null;\n                }\n            }\n            if (writer != null)\n                try {\n                    writer.close();\n                } catch (Exception e) {\n                    writer = null;\n                }\n            connection.disconnect();\n        }\n\n        if (code >= HttpURLConnection.HTTP_BAD_REQUEST) {\n            ODILogger.print(\"HTTP ERROR CODE\", code + \"\");\n            throw new HttpUtilException(code, resultMsg);\n        }\n\n        return httpUtilRes;\n    }\n\n    public HttpUtilRes sendUrlParam(String serverUrl, String param, String header) throws HttpUtilException {\n        InputStream is = null;\n        OutputStream writer = null;\n        HttpURLConnection connection = null;\n\n        String resultMsg = \"\";\n        int code = 0;\n        HttpUtilRes httpUtilRes;\n\n        BufferedReader rd = null;\n        try {\n            URL urlO = new URL(serverUrl);\n            connection = getConnection(urlO);\n            connection.setRequestMethod(Common.METHOD_POST);\n            connection.setReadTimeout(READ_TIMEOUT);\n            connection.setConnectTimeout(CONNECT_TIMEOUT);\n\n            writer = connection.getOutputStream();\n            writer.write(param.getBytes(Common.CHARSET));\n            writer.flush();\n            writer.close();\n\n            code = connection.getResponseCode();\n\n            if (code < HttpURLConnection.HTTP_BAD_REQUEST) {\n                is = connection.getInputStream();\n            } else {\n                is = connection.getErrorStream();\n            }\n\n            String line = null;\n            StringBuffer resp = new StringBuffer();\n            rd = new BufferedReader(new InputStreamReader(is, Common.CHARSET));\n            while ((line = rd.readLine()) != null) {\n                resp.append(line);\n            }\n\n            resultMsg = resp.toString();\n\n            String responseHeader = null;\n            httpUtilRes = new HttpUtilRes(responseHeader, resultMsg);\n\n        } catch (Exception ex) {\n            throw new HttpUtilException(ex.getMessage(), ex);\n        } finally {\n            if (rd != null) {\n                try {\n                    rd.close();\n                } catch (IOException e1) {\n                    rd = null;\n                }\n            }\n            if (writer != null)\n                try {\n                    writer.close();\n                } catch (Exception e) {\n                    writer = null;\n                }\n            connection.disconnect();\n        }\n\n        if (code >= HttpURLConnection.HTTP_BAD_REQUEST) {\n            ODILogger.print(\"HTTP ERROR CODE\", code + \"\");\n            throw new HttpUtilException(code, resultMsg);\n        }\n\n        return httpUtilRes;\n    }\n\n    private HttpURLConnection getConnection(URL urlO) throws IOException {\n        if (urlO.getProtocol().toLowerCase().equals(\"https\")) {\n            if (!VALID_HTTPS) {\n                HttpsURLConnection conn = (HttpsURLConnection) urlO.openConnection();\n                conn.setSSLSocketFactory(getTrustAllSocketFactory());\n                conn.setHostnameVerifier(new HostnameVerifier() {\n                    public boolean verify(String paramString, SSLSession paramSSLSession) {\n                        return true;\n                    }\n                });\n                return conn;\n            }\n        }\n        return (HttpURLConnection) urlO.openConnection();\n    }\n\n    private SSLSocketFactory getTrustAllSocketFactory() {\n        TrustManager[] trustAllCerts = new TrustManager[]{new X509TrustManager() {\n            public java.security.cert.X509Certificate[] getAcceptedIssuers() {\n                return new java.security.cert.X509Certificate[]{};\n            }\n\n            public void checkClientTrusted(java.security.cert.X509Certificate[] chain,\n                                           String authType) throws java.security.cert.CertificateException {\n            }\n\n            public void checkServerTrusted(java.security.cert.X509Certificate[] chain,\n                                           String authType) throws java.security.cert.CertificateException {\n            }\n        }};\n        try {\n            SSLContext sc = SSLContext.getInstance(\"TLSv1.2\");\n            if (System.getProperty(\"java.version\").startsWith(\"1.6.\") == true) { // jdk 1.6 이하에서는 TLSv1 이하 사용\n                sc = SSLContext.getInstance(\"TLSv1\");\n            }\n            sc.init(null, trustAllCerts, new java.security.SecureRandom());\n            return sc.getSocketFactory();\n        } catch (Exception e) {\n        }\n        return HttpsURLConnection.getDefaultSSLSocketFactory();\n    }\n\n\n\n}\n
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/raoncorp/odi/demo/http/HttpUtil.java b/app/src/main/java/com/raoncorp/odi/demo/http/HttpUtil.java
+--- a/app/src/main/java/com/raoncorp/odi/demo/http/HttpUtil.java	(revision bf3800d35dbd39f436f82a95868aa4d73b6005a2)
++++ b/app/src/main/java/com/raoncorp/odi/demo/http/HttpUtil.java	(date 1754913281569)
+@@ -10,9 +10,15 @@
+ import java.io.InputStreamReader;
+ import java.io.OutputStream;
+ import java.net.HttpURLConnection;
++import java.net.MalformedURLException;
+ import java.net.URL;
++import java.security.KeyManagementException;
++import java.security.NoSuchAlgorithmException;
++import java.security.cert.Certificate;
+ import java.util.List;
+ import java.util.Map;
++import java.util.logging.Level;
++import java.util.logging.Logger;
+ 
+ import javax.net.ssl.HostnameVerifier;
+ import javax.net.ssl.HttpsURLConnection;
+@@ -92,23 +98,23 @@
+ 
+             resultMsg = resp.toString();
+ 
++        } catch (MalformedURLException e) {
++            throw new HttpUtilException("Invalid URL format: " + e.getMessage(), e);
++        } catch (IOException e) {
++            throw new HttpUtilException("I/O error during HTTP request: " + e.getMessage(), e);
+         } catch (Exception ex) {
+             throw new HttpUtilException(ex.getMessage(), ex);
+-
+         } finally {
+-            if (rd != null) {
+-                try {
+-                    rd.close();
+-                } catch (IOException e1) {
+-                    rd = null;
+-                }
+-            }
+-            if (writer != null)
+-                try {
+-                    writer.close();
+-                } catch (Exception e) {
+-                    writer = null;
+-                }
++            try {
++                if (is != null) is.close();
++                if (rd != null) rd.close();
++                if (writer != null) writer.close();
++            } catch (IOException e){
++                Logger.getGlobal().log(Level.WARNING, e.getMessage());
++            }
++            if(connection != null) {
++                connection.disconnect();
++            }
+         }
+ 
+         if (code >= HttpURLConnection.HTTP_BAD_REQUEST) {
+@@ -185,23 +191,23 @@
+ 
+             httpUtilRes = new HttpUtilRes(responseHeader, resultMsg);
+ 
++        } catch (MalformedURLException e) {
++            throw new HttpUtilException("Invalid URL format: " + e.getMessage(), e);
++        } catch (IOException e) {
++            throw new HttpUtilException("I/O error during HTTP request: " + e.getMessage(), e);
+         } catch (Exception ex) {
+             throw new HttpUtilException(ex.getMessage(), ex);
+         } finally {
+-            if (rd != null) {
+-                try {
+-                    rd.close();
+-                } catch (IOException e1) {
+-                    rd = null;
+-                }
++            try {
++                if (is != null) is.close();
++                if (rd != null) rd.close();
++                if (writer != null) writer.close();
++            } catch (IOException e){
++                Logger.getGlobal().log(Level.WARNING, e.getMessage());
+             }
+-            if (writer != null)
+-                try {
+-                    writer.close();
+-                } catch (Exception e) {
+-                    writer = null;
+-                }
+-            connection.disconnect();
++            if(connection != null) {
++                connection.disconnect();
++            }
+         }
+ 
+         if (code >= HttpURLConnection.HTTP_BAD_REQUEST) {
+@@ -254,23 +260,23 @@
+             String responseHeader = null;
+             httpUtilRes = new HttpUtilRes(responseHeader, resultMsg);
+ 
++        } catch (MalformedURLException e) {
++            throw new HttpUtilException("Invalid URL format: " + e.getMessage(), e);
++        } catch (IOException e) {
++            throw new HttpUtilException("I/O error during HTTP request: " + e.getMessage(), e);
+         } catch (Exception ex) {
+             throw new HttpUtilException(ex.getMessage(), ex);
+         } finally {
+-            if (rd != null) {
+-                try {
+-                    rd.close();
+-                } catch (IOException e1) {
+-                    rd = null;
+-                }
+-            }
+-            if (writer != null)
+-                try {
+-                    writer.close();
+-                } catch (Exception e) {
+-                    writer = null;
+-                }
+-            connection.disconnect();
++            try {
++                if (is != null) is.close();
++                if (rd != null) rd.close();
++                if (writer != null) writer.close();
++            } catch (IOException e){
++                Logger.getGlobal().log(Level.WARNING, e.getMessage());
++            }
++            if(connection != null) {
++                connection.disconnect();
++            }
+         }
+ 
+         if (code >= HttpURLConnection.HTTP_BAD_REQUEST) {
+@@ -285,10 +291,27 @@
+         if (urlO.getProtocol().toLowerCase().equals("https")) {
+             if (!VALID_HTTPS) {
+                 HttpsURLConnection conn = (HttpsURLConnection) urlO.openConnection();
+-                conn.setSSLSocketFactory(getTrustAllSocketFactory());
++                try {
++                    conn.setSSLSocketFactory(getTrustAllSocketFactory());
++                } catch (NoSuchAlgorithmException | KeyManagementException e) {
++                    throw new IOException("Failed to initialize custom SSL socket factory", e);
++                }
+                 conn.setHostnameVerifier(new HostnameVerifier() {
+                     public boolean verify(String paramString, SSLSession paramSSLSession) {
+-                        return true;
++                        try {
++                            java.security.cert.Certificate[] peerCertificates = paramSSLSession.getPeerCertificates();
++                            if (peerCertificates == null || peerCertificates.length == 0) {
++                                return false; // 인증서가 없는 경우 실패
++                            }
++                            Certificate x509Certificate = peerCertificates[0];
++                            // 기본 HostnameVerifier 사용 (가장 안전하고 권장되는 방법)
++                            javax.net.ssl.HostnameVerifier defaultVerifier = javax.net.ssl.HttpsURLConnection.getDefaultHostnameVerifier();
++                            return defaultVerifier.verify(paramString, paramSSLSession);
++
++                            // 또는 더 엄격한 사용자 정의 검증 로직 구현 (SafeHostnameVerifier 참고)
++                        } catch (javax.net.ssl.SSLException e) {
++                            return false;
++                        }
+                     }
+                 });
+                 return conn;
+@@ -297,7 +320,7 @@
+         return (HttpURLConnection) urlO.openConnection();
+     }
+ 
+-    private SSLSocketFactory getTrustAllSocketFactory() {
++    private SSLSocketFactory getTrustAllSocketFactory() throws NoSuchAlgorithmException, KeyManagementException {
+         TrustManager[] trustAllCerts = new TrustManager[]{new X509TrustManager() {
+             public java.security.cert.X509Certificate[] getAcceptedIssuers() {
+                 return new java.security.cert.X509Certificate[]{};
+@@ -311,18 +334,12 @@
+                                            String authType) throws java.security.cert.CertificateException {
+             }
+         }};
+-        try {
++
+             SSLContext sc = SSLContext.getInstance("TLSv1.2");
+             if (System.getProperty("java.version").startsWith("1.6.") == true) { // jdk 1.6 이하에서는 TLSv1 이하 사용
+                 sc = SSLContext.getInstance("TLSv1");
+             }
+             sc.init(null, trustAllCerts, new java.security.SecureRandom());
+             return sc.getSocketFactory();
+-        } catch (Exception e) {
+-        }
+-        return HttpsURLConnection.getDefaultSSLSocketFactory();
+     }
+-
+-
+-
+ }

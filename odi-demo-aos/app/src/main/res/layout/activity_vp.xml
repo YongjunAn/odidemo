@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:orientation="vertical"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context="com.raoncorp.odi.demo.activity.MainActivity">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="10dp"
+        android:text="@string/vp_title"
+        android:textSize="15pt"
+        android:textColor="#3F51B5"
+        android:textStyle="bold"
+        />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:orientation="vertical"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+
+            <Button
+                android:id="@+id/button_qr"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAllCaps="false"
+                android:text="@string/vp_qr"
+                android:textColor="@color/black"
+                android:textAlignment="textStart"
+                android:padding="15dp"
+                android:textSize="8pt"
+                android:backgroundTint="#FFFFFF"
+                />
+
+            <Button
+                android:id="@+id/button_profile"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAllCaps="false"
+                android:text="@string/vp_profile"
+                android:textColor="@color/black"
+                android:textAlignment="textStart"
+                android:padding="15dp"
+                android:textSize="8pt"
+                android:backgroundTint="#FFFFFF"
+                />
+
+            <LinearLayout
+                android:background="@drawable/border"
+                android:orientation="vertical"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <Button
+                    android:id="@+id/button_vc_select_status"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAllCaps="false"
+                    android:text="VC 선택 및 상태조회"
+                    android:textColor="@color/black"
+                    android:textAlignment="textStart"
+                    android:paddingLeft="15dp"
+                    android:paddingTop="10dp"
+                    android:textSize="8pt"
+                    android:backgroundTint="#FFFFFF"
+                    />
+
+                <TextView
+                    android:id="@+id/textview_selected_vc"
+                    android:text="VC를 선택해주세요"
+                    android:textSize="6pt"
+                    android:paddingTop="5dp"
+                    android:paddingLeft="15dp"
+                    android:paddingBottom="10dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    />
+
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/button_ivp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/vp_ivp"
+                android:textColor="@color/black"
+                android:textAlignment="textStart"
+                android:padding="15dp"
+                android:textSize="8pt"
+                android:backgroundTint="#FFFFFF"
+                android:textAllCaps="false"
+                />
+
+
+
+        </LinearLayout>
+
+
+    </ScrollView>
+
+
+
+
+
+</LinearLayout>

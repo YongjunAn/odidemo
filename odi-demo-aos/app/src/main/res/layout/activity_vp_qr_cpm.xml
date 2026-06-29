@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    tools:context="com.raoncorp.odi.demo.activity.MainActivity">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="10dp"
+        android:text="@string/vp_qr_cpm_title"
+        android:textColor="#3F51B5"
+        android:textSize="15pt"
+        android:textStyle="bold" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:background="@drawable/border"
+                android:orientation="vertical"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <Button
+                    android:id="@+id/btn_select_vc_and_get_status"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAllCaps="false"
+                    android:text="VC 선택 및 상태조회"
+                    android:textColor="@color/black"
+                    android:textAlignment="textStart"
+                    android:paddingLeft="15dp"
+                    android:paddingTop="10dp"
+                    android:textSize="8pt"
+                    android:backgroundTint="#FFFFFF"
+                    />
+
+                <TextView
+                    android:id="@+id/tv_selected_vc"
+                    android:text="VC를 선택해주세요"
+                    android:textSize="6pt"
+                    android:paddingTop="5dp"
+                    android:paddingLeft="15dp"
+                    android:paddingBottom="10dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    />
+
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/btn_request_qr"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:backgroundTint="#FFFFFF"
+                android:padding="15dp"
+                android:text="QR 생성 요청"
+                android:textAlignment="textStart"
+                android:textAllCaps="false"
+                android:textColor="@color/black"
+                android:textSize="8pt" />
+
+        </LinearLayout>
+
+
+    </ScrollView>
+
+
+</LinearLayout>

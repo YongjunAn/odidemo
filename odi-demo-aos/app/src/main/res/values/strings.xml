@@ -1,0 +1,77 @@
+<resources>
+    <string name="app_name">ODI Demo</string>
+
+    <string name="main_title">ODI Demo</string>
+    <string name="main_did">DID 등록</string>
+    <string name="main_vc">VC 발급 요청</string>
+    <string name="main_vp">VP 제출</string>
+    <string name="main_didauth">DID Auth 검증</string>
+    <string name="main_etc">기타 기능</string>
+    <string name="main_setting">설정</string>
+    <string name="main_get_terms_and_conditions">약관 조회</string>
+
+
+    <string name="did_title">DID 등록</string>
+    <string name="did_propose">DID 발급 거래 요청</string>
+    <string name="did_request">DID 등록 시작 요청</string>
+    <string name="did_request_start">DID 등록 시작</string>
+
+    <string name="did_reg_title">DID 등록 - 최초</string>
+    <string name="did_reg_probe_da">DA 점유 확인</string>
+    <string name="did_reg_reserve_da">DA 예약</string>
+    <string name="did_reg_register_did">DA 등록</string>
+
+    <string name="did_update_title">DID 등록 - 업데이트</string>
+    <string name="did_update_did">DID 업데이트</string>
+
+    <string name="did_auth_title">DID Auth 검증</string>
+    <string name="did_auth_qr">QR 스캔</string>
+    <string name="did_auth_request">DID Auth 검증 요청</string>
+
+
+    <string name="vc_title">VC 발급</string>
+    <string name="vc_message">조회해주세요</string>
+    <string name="vc_issuers">Issuer 정보 조회</string>
+    <string name="vc_schemas">Schema 정보 조회</string>
+    <string name="vc_query_ivc">iVC 정보 조회 및 발급 거래 요청</string>
+    <string name="vc_qr">QR 스캔</string>
+
+
+    <string name="vp_qr_mpm">QR MPM</string>
+    <string name="vp_qr_cpm">QR CPM</string>
+
+
+    <string name="vp_title">VP 제출</string>
+    <string name="vp_qr_mpm_title">VP 제출 - QR MPM</string>
+    <string name="vp_qr_cpm_title">VP 제출 - QR CPM</string>
+    <string name="vp_qr">QR 스캔</string>
+    <string name="vp_profile">Profile 조회</string>
+    <string name="vp_ivp">iVP 제출</string>
+
+
+    <string name="etc_title">기타 기능</string>
+    <string name="etc_vc_list">VC List</string>
+    <string name="etc_pin">Pin 변경</string>
+    <string name="etc_da">사용자 da 정보</string>
+
+    <string name="vc_list_title">VC List</string>
+    <string name="vc_delete">VC 삭제</string>
+    <string name="vc_get_status">VC 상태조회</string>
+    <string name="vc_list_delete_all">모두 삭제</string>
+    <string name="vc_list_get_vc_status_all">상태 전체조회</string>
+    <string name="vc_list_cancel">취소</string>
+    <string name="vc_list_complete">삭제</string>
+    <string name="vc_get_status_complete">조회</string>
+
+
+    <string name="setting_title">설정</string>
+    <string name="setting_host">Host 변경하기</string>
+    <string name="setting_skip_kyc_did_register">DID 등록 시 KYC 스킵</string>
+    <string name="setting_version">버전</string>
+    <string name="setting_init">ODI 정보 초기화</string>
+    <!-- TODO: Remove or change this placeholder text -->
+    <string name="hello_blank_fragment">Hello blank fragment</string>
+
+    <string name="get_terms_and_conditions_title">약관 조회</string>
+    <string name="get_terms_and_conditions_agree">제3자 정보제공 동의 약관 조회</string>
+</resources>

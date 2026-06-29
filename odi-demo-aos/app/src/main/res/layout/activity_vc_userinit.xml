@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:orientation="vertical"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context="com.raoncorp.odi.demo.activity.MainActivity">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="10dp"
+        android:text="@string/vc_title"
+        android:textSize="15pt"
+        android:textColor="#3F51B5"
+        android:textStyle="bold"
+        />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:background="@drawable/border"
+            android:orientation="vertical"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+        <LinearLayout
+            android:background="@drawable/border"
+            android:orientation="vertical"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <Button
+                android:id="@+id/button_issuers"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAllCaps="false"
+                android:text="@string/vc_issuers"
+                android:textColor="@color/black"
+                android:textAlignment="textStart"
+                android:paddingLeft="15dp"
+                android:paddingTop="10dp"
+                android:textSize="8pt"
+                android:backgroundTint="#FFFFFF"
+                />
+
+            <TextView
+                android:id="@+id/textview_issuers"
+                android:text="@string/vc_message"
+                android:textSize="6pt"
+                android:paddingTop="5dp"
+                android:paddingLeft="15dp"
+                android:paddingBottom="10dp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                />
+
+        </LinearLayout>
+
+
+
+            <LinearLayout
+                android:orientation="vertical"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <Button
+                    android:id="@+id/button_schemas"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAllCaps="false"
+                    android:text="@string/vc_schemas"
+                    android:textColor="@color/black"
+                    android:textAlignment="textStart"
+                    android:paddingLeft="15dp"
+                    android:paddingTop="10dp"
+                    android:textSize="8pt"
+                    android:backgroundTint="#FFFFFF"
+                    />
+
+                <TextView
+                    android:id="@+id/textview_schemas"
+                    android:text="@string/vc_message"
+                    android:textSize="6pt"
+                    android:paddingTop="5dp"
+                    android:paddingLeft="15dp"
+                    android:paddingBottom="10dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    />
+
+
+            </LinearLayout>
+
+
+            <LinearLayout
+                android:background="@drawable/border"
+                android:orientation="vertical"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <Button
+                    android:id="@+id/button_query_ivc"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/vc_query_ivc"
+                    android:textColor="@color/black"
+                    android:textAlignment="textStart"
+                    android:paddingLeft="15dp"
+                    android:paddingTop="10dp"
+                    android:textSize="8pt"
+                    android:backgroundTint="#FFFFFF"
+                    android:textAllCaps="false"
+                    />
+
+
+
+
+            </LinearLayout>
+
+
+
+
+        </LinearLayout>
+
+
+    </ScrollView>
+
+
+
+
+
+</LinearLayout>
